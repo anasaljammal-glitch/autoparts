@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/v1/:path*",
+      "destination": "https://reprint-brother-frontier-coleman.trycloudflare.com/webautoparts/v1/:path*"
+    }
+  ]
+}
