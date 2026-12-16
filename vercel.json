@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/v1/:path*",
-      "destination": "https://reprint-brother-frontier-coleman.trycloudflare.com/webautoparts/v1/:path*"
+      "destination": "https://geneva-thousand-inserted-racing.trycloudflare.com/webautoparts/v1/:path*"
     }
   ]
 }

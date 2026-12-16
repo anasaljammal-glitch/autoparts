@@ -10779,7 +10779,7 @@ if(a.length===0)return B.e3
 try{s=B.dM.Fz(0,a,null)
 if(t.f.b(s)){r=J.ah0(s,new A.aBn(),t.N,t.z)
 return r}}catch(q){}return B.e3},
-bpC(a){var s="https://reprint-brother-frontier-coleman.trycloudflare.com/webautoparts"
+bpC(a){var s=""
 return A.ft((B.c.lz(s,"/")?B.c.ai(s,0,70):s)+"/"+a,0,null)},
 aBu:function aBu(){},
 aBn:function aBn(){},

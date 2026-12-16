@@ -14,7 +14,7 @@
     This is a placeholder for base href that will be replaced by the value of
     the `--base-href` argument provided to `flutter build`.
   -->
-  <base href="https://cdn.jsdelivr.net/gh/anasaljammal-glitch/autoparts@667b59bbe19763779c6e61a437369a206e297ca8/">
+  <base href="/autoparts/">
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -63,6 +63,12 @@
       max-width: 280px;
       line-height: 1.4;
     }
+    #boot .pct {
+      font-size: 13px;
+      color: #0D4F4F;
+      font-weight: 600;
+      min-height: 1.2em;
+    }
     #boot .spinner {
       width: 36px;
       height: 36px;
@@ -81,6 +87,7 @@
     <div class="spinner"></div>
     <div class="title">AutoParts</div>
     <div class="msg">Opening AutoParts…</div>
+    <div class="pct" id="bootPct"></div>
   </div>
   <script>
     window.__autopartsScreen = new URLSearchParams(window.location.search).get('screen') || '';
@@ -88,16 +95,36 @@
       const boot = document.getElementById('boot');
       if (boot) boot.style.display = 'none';
     };
+    const pctEl = document.getElementById('bootPct');
+    const tick = () => {
+      const res = performance.getEntriesByType('resource');
+      const main = res.find((r) => r.name.includes('main.dart.js'));
+      const kit = res.find((r) => r.name.includes('canvaskit') && r.name.endsWith('.wasm'));
+      if (main && main.transferSize) pctEl.textContent = 'App file loaded';
+      else if (kit && kit.transferSize) pctEl.textContent = 'Drawing engine loaded…';
+      else if (res.length) pctEl.textContent = 'Downloading…';
+      if (document.querySelector('flt-glass-pane') || document.querySelector('flutter-view') || document.querySelector('canvas')) {
+        hideBoot();
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
     const watch = new MutationObserver(() => {
-      if (document.querySelector('flt-glass-pane') || document.querySelector('flutter-view')) {
+      if (document.querySelector('flt-glass-pane') || document.querySelector('flutter-view') || document.querySelector('canvas')) {
         hideBoot();
         watch.disconnect();
       }
     });
     watch.observe(document.documentElement, { childList: true, subtree: true });
-    setTimeout(hideBoot, 180000);
+    setTimeout(hideBoot, 120000);
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
+      caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+    }
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
-
