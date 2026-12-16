@@ -37125,7 +37125,7 @@ $S:3}
 A.b1o.prototype={
 $1(a){var s=A.ev().b
 s=s==null?null:s.canvasKitBaseUrl
-return(s==null?"https://www.gstatic.com/flutter-canvaskit/3452d735bd38224ef2db85ca763d862d6326b17f/":s)+a},
+return(s==null?"canvaskit/":s)+a},
 $S:55}
 A.WJ.prototype={
 gG(a){var s=this.a
