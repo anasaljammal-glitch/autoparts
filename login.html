@@ -3,67 +3,151 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
-<title>AutoParts Sign In</title>
+<title>AutoParts</title>
 <style>
   :root { --teal:#0D4F4F; --bg:#F5F7FA; --ink:#1A1A2E; --muted:#4A4A68; }
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(160deg,#1A5276,#2980B9 45%,#154360);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
-  .card{width:100%;max-width:380px;background:rgba(255,255,255,.96);color:var(--ink);border-radius:16px;padding:28px 24px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
-  h1{margin:0 0 4px;font-size:28px;color:var(--teal);letter-spacing:-.02em}
-  p{margin:0 0 20px;color:var(--muted);font-size:14px}
+  body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(160deg,#1A5276,#2980B9 45%,#154360);color:#fff}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:420px;background:rgba(255,255,255,.96);color:var(--ink);border-radius:16px;padding:28px 24px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  h1{margin:0 0 4px;font-size:28px;color:var(--teal)}
+  h2{margin:0 0 12px;font-size:18px;color:var(--teal)}
+  p{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.4}
   label{display:block;font-size:13px;margin:12px 0 6px;color:var(--muted)}
   input{width:100%;padding:12px 14px;border:1px solid #d5dde8;border-radius:10px;font-size:16px}
-  button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:10px;background:var(--teal);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+  button,.btn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;background:var(--teal);color:#fff;font-size:16px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;display:inline-block}
+  button.secondary{background:#e8eef5;color:var(--ink);font-weight:600}
   button:disabled{opacity:.6}
   .err{color:#b00020;font-size:13px;min-height:1.2em;margin-top:10px}
-  .ok{color:var(--teal);font-size:14px;margin-top:10px}
-  a{color:var(--teal)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+  .stat{background:#f0f5f8;border-radius:12px;padding:12px}
+  .stat b{display:block;font-size:20px;color:var(--teal)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .hide{display:none}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 </style>
 </head>
 <body>
-  <div class="card">
-    <h1>AutoParts</h1>
-    <p>Sign in to your shop</p>
-    <label for="login">Email or username</label>
-    <input id="login" autocomplete="username" />
-    <label for="password">Password</label>
-    <input id="password" type="password" autocomplete="current-password" />
-    <button id="go">Sign in</button>
-    <div class="err" id="err"></div>
-    <div class="ok" id="ok"></div>
+  <div class="wrap">
+    <div class="card" id="loginCard">
+      <h1>AutoParts</h1>
+      <p>Sign in to your shop — opens fast on phone</p>
+      <label for="login">Email or username</label>
+      <input id="login" autocomplete="username" />
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" />
+      <button id="go">Sign in</button>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="card hide" id="shopCard">
+      <div class="top">
+        <h1>AutoParts</h1>
+        <button class="secondary" id="out" style="width:auto;margin:0;padding:8px 12px;font-size:13px">Sign out</button>
+      </div>
+      <p id="who"></p>
+      <h2>Shop snapshot</h2>
+      <div class="stats" id="stats"></div>
+      <p id="note" style="margin-top:14px"></p>
+      <button class="secondary" id="refresh">Refresh</button>
+    </div>
   </div>
 <script>
 const API = "https://proud-impalas-hammer.loca.lt/webautoparts";
 const err = document.getElementById('err');
-const ok = document.getElementById('ok');
-const btn = document.getElementById('go');
-btn.onclick = async () => {
-  err.textContent = ''; ok.textContent = '';
+const loginCard = document.getElementById('loginCard');
+const shopCard = document.getElementById('shopCard');
+const headers = () => {
+  const h = { 'bypass-tunnel-reminder': '1' };
+  const sid = localStorage.getItem('autoparts_session_id');
+  const csrf = localStorage.getItem('autoparts_csrf');
+  if (sid) h['x-session-id'] = sid;
+  if (csrf) h['x-csrf-token'] = csrf;
+  return h;
+};
+async function api(path, opts={}) {
+  const res = await fetch(API + path, {
+    ...opts,
+    headers: { ...headers(), ...(opts.headers||{}), ...(opts.body ? {'content-type':'application/json'} : {}) }
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || ('Request failed ('+res.status+')'));
+  return body;
+}
+function showShop(profile) {
+  loginCard.classList.add('hide');
+  shopCard.classList.remove('hide');
+  document.getElementById('who').textContent =
+    'Signed in as ' + (profile.username || profile.email || 'shop') +
+    (profile.shop_name ? (' · ' + profile.shop_name) : '');
+}
+async function loadDash() {
+  const note = document.getElementById('note');
+  const stats = document.getElementById('stats');
+  note.textContent = 'Loading shop data…';
+  stats.innerHTML = '';
+  try {
+    const d = await api('/v1/dashboard');
+    const rows = [
+      ['Cars', d.cars_count ?? d.car_count ?? d.cars ?? '—'],
+      ['Parts', d.parts_count ?? d.part_count ?? d.parts ?? '—'],
+      ['Invoices', d.invoices_count ?? d.invoice_count ?? d.invoices ?? '—'],
+      ['Customers', d.customers_count ?? d.customer_count ?? d.customers ?? '—']
+    ];
+    // Also show any numeric top-level fields if specific keys missing
+    if (rows.every(([,v]) => v === '—')) {
+      Object.keys(d).slice(0,8).forEach(k => {
+        if (typeof d[k] === 'number' || (typeof d[k] === 'string' && d[k].length < 24)) {
+          rows.push([k, d[k]]);
+        }
+      });
+    }
+    stats.innerHTML = rows.slice(0,8).map(([k,v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+    note.textContent = 'Shop data is live from your PC. Keep the computer online.';
+  } catch (e) {
+    note.textContent = e.message || 'Could not load dashboard.';
+  }
+}
+document.getElementById('go').onclick = async () => {
+  err.textContent = '';
+  const btn = document.getElementById('go');
   btn.disabled = true; btn.textContent = 'Signing in…';
   try {
-    const res = await fetch(API + '/v1/auth/login', {
+    const body = await api('/v1/auth/login', {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'bypass-tunnel-reminder': '1'
-      },
       body: JSON.stringify({
         email: document.getElementById('login').value.trim(),
         password: document.getElementById('password').value
       })
     });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || 'Sign-in was not accepted');
     if (body.session_id) localStorage.setItem('autoparts_session_id', body.session_id);
     if (body.csrf_token) localStorage.setItem('autoparts_csrf', body.csrf_token);
-    ok.textContent = 'Signed in as ' + (body.username || body.email || 'shop') + '. Opening shop…';
-    location.href = './index.html?v=full';
+    showShop(body);
+    await loadDash();
   } catch (e) {
     err.textContent = e.message || 'Shop server is not responding. Keep the PC online.';
   } finally {
     btn.disabled = false; btn.textContent = 'Sign in';
   }
 };
+document.getElementById('refresh').onclick = () => loadDash();
+document.getElementById('out').onclick = async () => {
+  try { await api('/v1/auth/logout', { method:'POST', body:'{}' }); } catch (_) {}
+  localStorage.removeItem('autoparts_session_id');
+  localStorage.removeItem('autoparts_csrf');
+  shopCard.classList.add('hide');
+  loginCard.classList.remove('hide');
+};
+(async () => {
+  const sid = localStorage.getItem('autoparts_session_id');
+  if (!sid) return;
+  try {
+    const me = await api('/v1/auth/me');
+    showShop(me);
+    await loadDash();
+  } catch (_) {
+    localStorage.removeItem('autoparts_session_id');
+  }
+})();
 </script>
 </body>
 </html>
